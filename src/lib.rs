@@ -163,6 +163,24 @@ fn read_u24(inp: &[u8]) -> u32 {
 /// If the incoming data are compressed using level 2, an error is returned.
 pub fn decompress(r: &mut dyn Read, max_size: u32) -> Result<Vec<u8>> {
     let mut res = Vec::new();
+    _decompress(r, &mut res, max_size)?;
+    Ok(res)
+}
+
+/// Same as [`decompress`], but writes the result into `dest`.
+pub fn decompress_into(
+    r: &mut dyn Read,
+    dest: &mut Vec<u8>,
+    max_size: u32,
+) -> Result<()> {
+    _decompress(r, dest, max_size)
+}
+
+fn _decompress(
+    r: &mut dyn Read,
+    mut res: &mut Vec<u8>,
+    max_size: u32,
+) -> Result<()> {
     let mut control: u32 = 1;
 
     // Read header
@@ -207,7 +225,7 @@ pub fn decompress(r: &mut dyn Read, max_size: u32) -> Result<Vec<u8>> {
         // Uncompressed
         res.resize(dec_size as usize, 0);
         r.read_exact(&mut res)?;
-        return Ok(res);
+        return Ok(());
     }
 
     HASHTABLE.with(|tab| -> Result<()> {
@@ -380,7 +398,7 @@ pub fn decompress(r: &mut dyn Read, max_size: u32) -> Result<Vec<u8>> {
         }
         Ok(())
     })?;
-    Ok(res)
+    Ok(())
 }
 
 /// Checks if all elements in the slice have the same value.
